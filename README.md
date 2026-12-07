@@ -20,14 +20,14 @@ cp .env.example .env   # add ANTHROPIC_API_KEY (or run `ant auth login`)
 
 ## Website
 
-`osho-rag serve` runs the site at http://127.0.0.1:8000: a calm "Dawn" page that streams answers with their sources. Voice uses the browser's built-in speech features. You can speak a question (Chrome, Edge or Safari) and have the answer read aloud in a slow, calm AI voice. It is not Osho's voice, and the page says so.
+`osho-rag serve` runs the site at http://127.0.0.1:8000: a calm "Dawn" page that streams answers with their sources. With `OPENAI_API_KEY` set, answers are read by an original AI narrator (OpenAI `gpt-4o-mini-tts`, voice `onyx`, calm and slow delivery). You can change it with `OSHO_RAG_TTS_VOICE`. Without the key, the browser's own voice is used. Speaking a question uses the browser's speech recognition. You can speak a question (Chrome, Edge or Safari) and have the answer read aloud in a slow, calm AI voice. It is not Osho's voice, and the page says so.
 
 `POST /api/ask` is limited to questions of 500 characters or fewer and 10 requests per IP per minute.
 
 ## Deploy on Railway
 
 1. On railway.com, create a project with **Deploy from GitHub repo** and pick this repo. Railway finds `railway.json` and builds the `Dockerfile`. The build downloads the Wikiquote quotes and builds the index, so no volume is needed.
-2. Under the service's **Variables**, add `ANTHROPIC_API_KEY`.
+2. Under the service's **Variables**, add `ANTHROPIC_API_KEY`, and `OPENAI_API_KEY` for the narrator voice. Without the OpenAI key, the site uses the browser's voice.
 3. Under **Settings → Networking**, click **Generate Domain**. Every push to `main` then redeploys.
 
 ## Corpus policy

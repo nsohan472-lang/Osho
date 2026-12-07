@@ -33,3 +33,21 @@ def test_rate_limit(monkeypatch):
     web._hits.clear()
     codes = [client.post("/api/ask", json={"question": "hi there"}).status_code for _ in range(web.RATE_LIMIT + 1)]
     assert codes[-1] == 429 and codes[0] == 200
+
+
+def test_speak_disabled_without_key(monkeypatch):
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+    assert client.get("/api/voice").json() == {"server_voice": False}
+    assert client.post("/api/speak", json={"text": "Hello"}).status_code == 503
+
+
+def test_speak_returns_audio(monkeypatch):
+    monkeypatch.setenv("OPENAI_API_KEY", "test")
+    monkeypatch.setattr(web.voice, "synthesize", lambda text: b"ID3fake")
+    web._hits.clear()
+    r = client.post("/api/speak", json={"text": "Be still [1]."})
+    assert r.status_code == 200 and r.headers["content-type"] == "audio/mpeg" and r.content == b"ID3fake"
+
+
+def test_for_speech_strips_markup():
+    assert web.voice.for_speech("**Be** still [1].") == "Be still."

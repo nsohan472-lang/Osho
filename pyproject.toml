@@ -6,6 +6,7 @@ readme = "README.md"
 requires-python = ">=3.10"
 dependencies = [
     "anthropic>=0.70",
+    "openai>=1.60",
     "chromadb>=0.5",
     "sentence-transformers>=3.0",
     "pypdf>=4.0",

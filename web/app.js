@@ -103,12 +103,41 @@
     speakingLive = false;
     queue = [];
     speakingNow = false;
+    if (audio) { audio.pause(); audio = null; }
     if (synth) synth.cancel();
     stopBtn.hidden = true;
-    listenBtn.hidden = !answerText || !synth;
+    listenBtn.hidden = !answerText;
   }
 
-  listenBtn.addEventListener("click", () => { stopSpeaking(); speak(answerText); });
+  // ---------- Server voice (OpenAI TTS), with browser fallback ----------
+  let serverVoice = false;
+  let audio = null;
+  fetch("/api/voice").then((r) => r.json()).then((d) => { serverVoice = !!d.server_voice; }).catch(() => {});
+
+  async function speakAnswer() {
+    if (!answerText) return;
+    if (!serverVoice) { speak(answerText); return; }
+    stopBtn.hidden = false; listenBtn.hidden = true;
+    status.textContent = "Preparing voice…";
+    try {
+      const res = await fetch("/api/speak", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text: answerText.slice(0, 1500) }),
+      });
+      if (!res.ok) throw new Error();
+      const url = URL.createObjectURL(await res.blob());
+      audio = new Audio(url);
+      audio.onended = () => { URL.revokeObjectURL(url); stopBtn.hidden = true; listenBtn.hidden = false; };
+      status.textContent = "";
+      await audio.play();
+    } catch {
+      status.textContent = "";
+      speak(answerText);  // fall back to the browser voice
+    }
+  }
+
+  listenBtn.addEventListener("click", () => { stopSpeaking(); speakAnswer(); });
   stopBtn.addEventListener("click", stopSpeaking);
 
   // ---------- Speech input ----------
@@ -181,7 +210,7 @@
             if (!answerText) status.textContent = "";
             answerText += data;
             render(answerText, true);
-            if (speakingLive) speakNewSentences(false);
+            if (speakingLive && !serverVoice) speakNewSentences(false);
           } else if (event === "sources") {
             renderSources(data);
           } else if (event === "error") {
@@ -190,8 +219,9 @@
         }
       }
       render(answerText, false);
-      if (speakingLive) speakNewSentences(true);
-      else listenBtn.hidden = !synth;
+      if (speakingLive && serverVoice) speakAnswer();
+      else if (speakingLive) speakNewSentences(true);
+      else listenBtn.hidden = !(synth || serverVoice);
     } catch (err) {
       render(answerText, false);
       status.textContent = err.message;

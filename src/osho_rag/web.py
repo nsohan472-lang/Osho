@@ -4,11 +4,11 @@ import time
 from collections import defaultdict, deque
 
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import FileResponse, StreamingResponse
+from fastapi.responses import FileResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from . import config
+from . import config, voice
 from .generate import source_list, stream_answer
 from .retrieve import retrieve
 
@@ -69,6 +69,27 @@ def ask(body: Ask, request: Request):
 
     return StreamingResponse(events(), media_type="text/event-stream",
                              headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
+
+
+class Speak(BaseModel):
+    text: str = Field(min_length=1, max_length=1500)
+
+
+@app.get("/api/voice")
+def voice_info():
+    return {"server_voice": voice.enabled()}
+
+
+@app.post("/api/speak")
+def speak(body: Speak, request: Request):
+    if not voice.enabled():
+        raise HTTPException(503, "Server voice is not configured.")
+    _check_rate(_client_ip(request))
+    try:
+        audio = voice.synthesize(body.text)
+    except Exception:
+        raise HTTPException(502, "The voice service is unavailable right now.")
+    return Response(audio, media_type="audio/mpeg", headers={"Cache-Control": "no-store"})
 
 
 @app.get("/")
