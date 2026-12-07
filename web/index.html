@@ -3,48 +3,69 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Osho · RAG</title>
-  <meta name="description" content="Ask a question and receive an answer drawn from openly licensed Osho quotes.">
+  <title>Ask Osho · an unofficial quotes companion</title>
+  <meta name="description" content="Ask a question and hear a calm answer drawn only from openly licensed Osho quotes, each with its source. Unofficial.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500&family=EB+Garamond:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600&family=Cormorant+Garamond:ital,wght@0,400;1,400&family=EB+Garamond:ital,wght@0,400;1,400&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
-  <main class="page">
-    <header class="masthead">
-      <div class="mark" aria-hidden="true"></div>
-      <h1>Osho <span class="dot">·</span> RAG</h1>
-      <p class="tagline">Ask, and sit with what comes.</p>
-    </header>
+  <header class="nav">
+    <a href="#ask" class="brand"><span class="brand-mark" aria-hidden="true"><span></span></span>Ask Osho</a>
+    <nav aria-label="Main" class="nav-links">
+      <a href="#how">How it works</a>
+      <a href="#sources-info">Sources</a>
+      <a href="#faq">FAQ</a>
+      <a href="#ask" class="pill dark js-focus-ask">Ask a question</a>
+    </nav>
+  </header>
 
-    <form id="ask-form" class="ask" autocomplete="off">
-      <label for="question" class="visually-hidden">Your question</label>
-      <input id="question" name="question" type="text" maxlength="500"
-             placeholder="What is awareness?" required>
-      <button type="button" id="mic" class="icon-btn" aria-label="Speak your question" hidden>
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-2.08A7 7 0 0 0 19 12h-2Z"/></svg>
-      </button>
-      <button type="submit" class="icon-btn submit" aria-label="Ask">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h12m-5-5 5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-      </button>
-    </form>
+  <main>
+    <section id="ask" class="hero">
+      <p class="eyebrow-soft">Short answers from Osho's own words · with sources</p>
+      <h1 class="display">Don't search,<br><em>just ask.</em></h1>
+      <p class="lede">Speak or type a question. Hear an answer in a calm voice, drawn only from his recorded words.</p>
 
-    <div class="options">
-      <label class="toggle">
-        <input type="checkbox" id="voice-mode">
-        <span>Read answers aloud</span>
-      </label>
-      <span id="status" class="status" role="status" aria-live="polite"></span>
-    </div>
+      <form id="ask-form" class="ask" autocomplete="off">
+        <label for="question" class="visually-hidden">Your question</label>
+        <input id="question" name="question" type="text" maxlength="500" placeholder="What is awareness?" required>
+        <button type="button" id="mic" class="round ghost" aria-label="Speak your question" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+        </button>
+        <button type="submit" class="round accent" aria-label="Ask">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6"/></svg>
+        </button>
+      </form>
 
-    <section id="answer-wrap" class="answer-wrap" hidden>
-      <p id="asked" class="asked"></p>
-      <article id="answer" class="answer" aria-live="polite"></article>
-      <div class="answer-actions">
-        <button type="button" id="listen" class="text-btn" hidden>▷ Listen</button>
-        <button type="button" id="stop" class="text-btn" hidden>◼ Stop</button>
+      <div class="hero-options">
+        <ul class="suggestions">
+          <li><button type="button" class="chip">What is meditation?</button></li>
+          <li><button type="button" class="chip">How to live with love?</button></li>
+          <li><button type="button" class="chip">What is death?</button></li>
+        </ul>
+        <label class="toggle"><input type="checkbox" id="voice-mode"> <span>Read answers aloud</span></label>
+        <p id="status" class="status" role="status" aria-live="polite"></p>
       </div>
+    </section>
+
+    <!-- Answer (hidden until a question is asked) -->
+    <section id="answer-wrap" class="answer-wrap" hidden>
+      <p class="eyebrow">You asked</p>
+      <h2 id="asked" class="asked"></h2>
+      <article class="card answer-card">
+        <div id="answer" class="answer" aria-live="polite"></div>
+        <div class="narrator" role="group" aria-label="Narrator">
+          <button type="button" id="listen" class="round accent" aria-label="Listen to the answer" hidden>
+            <svg viewBox="0 0 24 24" aria-hidden="true" class="fill"><path d="M8 5l11 7-11 7z"/></svg>
+          </button>
+          <button type="button" id="stop" class="round accent" aria-label="Stop narration" hidden>
+            <svg viewBox="0 0 24 24" aria-hidden="true" class="fill"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>
+          </button>
+          <span class="wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span>
+          <span class="narrator-label">AI narrator · not Osho's voice</span>
+        </div>
+      </article>
       <details id="sources" class="sources" hidden>
         <summary>Sources</summary>
         <ol id="source-list"></ol>
@@ -52,21 +73,96 @@
       </details>
     </section>
 
-    <section id="welcome" class="welcome">
-      <p class="try">Try asking</p>
-      <ul class="suggestions">
-        <li><button type="button">What is meditation?</button></li>
-        <li><button type="button">How should one live with love?</button></li>
-        <li><button type="button">What does Osho say about death?</button></li>
-      </ul>
+    <!-- Live demo -->
+    <section id="welcome" class="demo-wrap" aria-label="See it in action">
+      <div class="card demo" data-step="0">
+        <div>
+          <p class="eyebrow demo-label">You say</p>
+          <div class="demo-spoken">
+            <span class="orb-sm" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+            </span>
+            <p>“How do I stay aware all day?”</p>
+          </div>
+          <div class="dots">
+            <button type="button" aria-label="Show step: You say"></button>
+            <button type="button" aria-label="Show step: Finding his words"></button>
+            <button type="button" aria-label="Show step: You hear"></button>
+          </div>
+        </div>
+        <div class="demo-result">
+          <p class="demo-finding">Finding his words…</p>
+          <div class="demo-quote">
+            <blockquote><span class="q">“</span>It has to become like your heartbeat. You have to sit in it, you have to walk in it.<span class="q">”</span></blockquote>
+            <p class="cite">— Walking in Zen, Sitting in Zen (1982)</p>
+            <div class="demo-voice"><span class="wave playing" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span> Speaking slowly · AI narrator</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="how" class="section">
+      <h2 class="display-2">Three breaths, <em>one answer.</em></h2>
+      <div class="steps">
+        <article class="card step"><p class="num">01</p><h3>Ask</h3><p>Speak or type whatever you're sitting with: love, fear, death, silence.</p></article>
+        <article class="card step"><p class="num">02</p><h3>Listen</h3><p>The most fitting quote, read aloud slowly, with one line on what it means.</p></article>
+        <article class="card step"><p class="num">03</p><h3>Reflect</h3><p>See where the words come from, then go deeper with a gentle follow-up.</p></article>
+      </div>
+    </section>
+
+    <section id="sources-info" class="band">
+      <div class="band-inner">
+        <h2 class="display-2">Every word<br><em>has a source.</em></h2>
+        <div class="band-text">
+          <p>Answers use only openly licensed Osho quotes collected on Wikiquote, under CC BY-SA 4.0. Each one names the book or talk it came from.</p>
+          <p>If his words don't answer your question, it says so. It never invents.</p>
+          <p class="band-note">The voice is an AI narrator, not Osho's own voice. This is an unofficial project, not affiliated with the Osho International Foundation.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="thought">
+      <p class="eyebrow">A thought for today</p>
+      <blockquote>“Meditate so that you can feel immense silence, and love so that your life can become a song.”</blockquote>
+      <p class="cite">— Come, Come, Yet Again Come</p>
+    </section>
+
+    <section id="faq" class="section faq">
+      <h2 class="display-2">Good <em>questions.</em></h2>
+      <details><summary>Is this the official Osho website?<span aria-hidden="true">+</span></summary><p>No. Ask Osho is an independent, unofficial project. It is not connected to the Osho International Foundation.</p></details>
+      <details><summary>Where do the quotes come from?<span aria-hidden="true">+</span></summary><p>From Wikiquote's openly licensed collection (CC BY-SA 4.0). Every answer lists its sources.</p></details>
+      <details><summary>Is that Osho's voice?<span aria-hidden="true">+</span></summary><p>No. It's an AI narrator chosen for a slow, calm delivery. We don't imitate Osho's voice.</p></details>
+      <details><summary>Who writes the answers?<span aria-hidden="true">+</span></summary><p>An AI picks the most fitting quotes and adds one plain line of context. The quoted words are his; the summary is not.</p></details>
+    </section>
+
+    <section class="cta-wrap">
+      <div class="cta">
+        <h2 class="display-2">Sit with <em>a question.</em></h2>
+        <a href="#ask" class="pill dark big js-focus-ask">Ask a question
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6"/></svg>
+        </a>
+      </div>
     </section>
   </main>
 
   <footer class="footer">
-    <p>Answers are drawn from Osho quotes on <a href="https://en.wikiquote.org/wiki/Rajneesh" rel="noopener">Wikiquote</a>,
-       <a href="https://creativecommons.org/licenses/by-sa/4.0/" rel="noopener">CC BY-SA 4.0</a>.</p>
-    <p>Answers are written by AI. The voice is an AI narrator, not Osho's voice.</p>
+    <span>Ask Osho · an unofficial quotes companion</span>
+    <span>Quotes: <a href="https://en.wikiquote.org/wiki/Rajneesh" rel="noopener">Wikiquote</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/" rel="noopener">CC BY-SA 4.0</a> · Voice: AI narrator</span>
   </footer>
+
+  <!-- Listening overlay -->
+  <div id="listening" class="listening" hidden>
+    <div class="orb" aria-hidden="true"><span></span><span></span>
+      <i><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></i>
+    </div>
+    <p class="eyebrow">Listening…</p>
+    <p id="live-transcript" class="live-transcript">Speak your question</p>
+    <div class="listening-actions">
+      <button type="button" id="cancel-listen" class="pill">Cancel</button>
+      <button type="button" id="done-listen" class="pill dark">Done speaking</button>
+    </div>
+    <p class="hint">Take your time. Pause, and it will answer.</p>
+  </div>
 
   <script src="/static/app.js"></script>
 </body>

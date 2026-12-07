@@ -6,6 +6,14 @@
   const listenBtn = $("listen"), stopBtn = $("stop");
   const sourcesEl = $("sources"), sourceList = $("source-list"), attributionEl = $("attribution");
   const welcome = $("welcome");
+  const overlay = $("listening"), liveText = $("live-transcript");
+  const wave = document.querySelector(".narrator .wave");
+
+  function setPlaying(on) {
+    stopBtn.hidden = !on;
+    listenBtn.hidden = on || !answerText;
+    if (wave) wave.classList.toggle("playing", on);
+  }
 
   let answerText = "";
   let busy = false;
@@ -71,8 +79,7 @@
   function speakNext() {
     if (!queue.length) {
       speakingNow = false;
-      stopBtn.hidden = true;
-      listenBtn.hidden = !answerText;
+      setPlaying(false);
       return;
     }
     speakingNow = true;
@@ -81,7 +88,7 @@
     u.rate = 0.78;
     u.pitch = 0.8;
     u.onend = () => setTimeout(() => { if (speakingNow) speakNext(); }, PAUSE_MS);
-    stopBtn.hidden = false; listenBtn.hidden = true;
+    setPlaying(true);
     synth.speak(u);
   }
 
@@ -105,8 +112,7 @@
     speakingNow = false;
     if (audio) { audio.pause(); audio = null; }
     if (synth) synth.cancel();
-    stopBtn.hidden = true;
-    listenBtn.hidden = !answerText;
+    setPlaying(false);
   }
 
   // ---------- Server voice (OpenAI TTS), with browser fallback ----------
@@ -117,7 +123,7 @@
   async function speakAnswer() {
     if (!answerText) return;
     if (!serverVoice) { speak(answerText); return; }
-    stopBtn.hidden = false; listenBtn.hidden = true;
+    setPlaying(true);
     status.textContent = "Preparing voice…";
     try {
       const res = await fetch("/api/speak", {
@@ -128,7 +134,7 @@
       if (!res.ok) throw new Error();
       const url = URL.createObjectURL(await res.blob());
       audio = new Audio(url);
-      audio.onended = () => { URL.revokeObjectURL(url); stopBtn.hidden = true; listenBtn.hidden = false; };
+      audio.onended = () => { URL.revokeObjectURL(url); setPlaying(false); };
       status.textContent = "";
       await audio.play();
     } catch {
@@ -151,15 +157,22 @@
     recognizer.onresult = (e) => {
       const transcript = Array.from(e.results).map((r) => r[0].transcript).join("");
       input.value = transcript;
+      liveText.textContent = `“${transcript}”`;
       if (e.results[e.results.length - 1].isFinal) {
         voiceMode.checked = true;
         localStorage.setItem("voiceMode", "1");
         ask(transcript);
       }
     };
-    recognizer.onstart = () => { micBtn.classList.add("listening"); status.textContent = "Listening…"; };
-    recognizer.onend = () => { micBtn.classList.remove("listening"); if (status.textContent === "Listening…") status.textContent = ""; };
-    recognizer.onerror = (e) => { status.textContent = e.error === "not-allowed" ? "Microphone access was blocked." : ""; };
+    recognizer.onstart = () => {
+      micBtn.classList.add("listening");
+      liveText.textContent = "Speak your question";
+      overlay.hidden = false;
+    };
+    recognizer.onend = () => { micBtn.classList.remove("listening"); overlay.hidden = true; };
+    $("cancel-listen").addEventListener("click", () => { recognizer.abort(); overlay.hidden = true; });
+    $("done-listen").addEventListener("click", () => recognizer.stop());
+    recognizer.onerror = (e) => { overlay.hidden = true; status.textContent = e.error === "not-allowed" ? "Microphone access was blocked." : ""; };
     micBtn.addEventListener("click", () => {
       stopSpeaking();
       if (micBtn.classList.contains("listening")) recognizer.stop(); else recognizer.start();
@@ -176,6 +189,7 @@
     wrap.hidden = false;
     wrap.style.animation = "none"; void wrap.offsetWidth; wrap.style.animation = "";
     asked.textContent = question;
+    wrap.scrollIntoView({ behavior: "smooth", block: "start" });
     answerText = ""; spokenUpTo = 0;
     speakingLive = voiceMode.checked && !!synth;
     render("", true);
@@ -234,4 +248,18 @@
   form.addEventListener("submit", (e) => { e.preventDefault(); ask(input.value); });
   document.querySelectorAll(".suggestions button").forEach((b) =>
     b.addEventListener("click", () => { input.value = b.textContent; ask(b.textContent); }));
+  // ---------- Live demo ----------
+  const demo = document.querySelector(".demo");
+  if (demo) {
+    let step = 0;
+    const show = (n) => { step = n; demo.dataset.step = String(n); };
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let timer = reduced ? null : setInterval(() => show((step + 1) % 3), 3500);
+    demo.querySelectorAll(".dots button").forEach((b, i) =>
+      b.addEventListener("click", () => { clearInterval(timer); show(i); }));
+  }
+
+  // "Ask a question" links focus the question box.
+  document.querySelectorAll(".js-focus-ask").forEach((a) =>
+    a.addEventListener("click", () => setTimeout(() => input.focus({ preventScroll: true }), 400)));
 })();
