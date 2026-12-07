@@ -1,0 +1,19 @@
+{
+  "_comment": "Only add a source after verifying its licence is in osho_rag/licenses.py ALLOWED. Record who verified it and when.",
+  "sources": [
+    {
+      "id": "wikiquote-en-rajneesh",
+      "adapter": "wikiquote",
+      "title": "Rajneesh — Wikiquote",
+      "url": "https://en.wikiquote.org/wiki/Rajneesh",
+      "page": "Rajneesh",
+      "lang": "en",
+      "kind": "quote",
+      "license": "CC-BY-SA-4.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "attribution": "Wikiquote contributors, \"Rajneesh\", https://en.wikiquote.org/wiki/Rajneesh",
+      "verified_by": "project maintainer",
+      "verified_on": "2026-12-07"
+    }
+  ]
+}

@@ -14,14 +14,27 @@ cp .env.example .env   # add ANTHROPIC_API_KEY (or run `ant auth login`)
 
 ## Usage
 
-1. Put `.txt`, `.md` or `.pdf` files in `data/raw/` (they are git-ignored; only use texts you have the right to use).
+1. Download the licensed sources: `osho-rag fetch`
 2. Build the index: `osho-rag ingest`
 3. Ask: `osho-rag ask "What does Osho say about meditation and awareness?"`
+
+## Corpus policy
+
+Only openly licensed material may enter the index. The allowlist in `src/osho_rag/licenses.py` permits public-domain, CC0, CC BY, CC BY-SA, and works used with explicit written permission. `fetch` and `ingest` both enforce it: a file with no allowed `license:` in its front matter is skipped.
+
+**Current sources:** [Wikiquote: Rajneesh](https://en.wikiquote.org/wiki/Rajneesh), CC BY-SA 4.0, about 60 attributed quotes. Answers print the source and the attribution that the licence requires.
+
+**Excluded:** Osho's books and talks are copyrighted, with rights held by Osho International Foundation. archive.org bulk uploads, osho.com texts, YouTube transcripts and quote-aggregator sites carry no open licence, so they are not used.
+
+**To add a source:** verify its licence, add an entry to `sources/manifest.json` (adapter `wikiquote` or `url`, plus `license`, `attribution`, `verified_by` and `verified_on`), then run `osho-rag fetch && osho-rag ingest`. For a file added by hand to `data/raw/`, put a front-matter header with `license:`, `title:`, `url:` and `attribution:` at the top.
 
 ## Layout
 
 | Path | Purpose |
 |---|---|
+| `sources/manifest.json` | Licence-verified source list |
+| `src/osho_rag/fetch.py`, `wikiquote.py` | Download and parse sources |
+| `src/osho_rag/licenses.py` | Licence allowlist and front-matter helpers |
 | `src/osho_rag/ingest.py` | Load and chunk source files, upsert into the vector store |
 | `src/osho_rag/retrieve.py` | Semantic search for relevant passages |
 | `src/osho_rag/generate.py` | Grounded answer generation with Claude |
@@ -29,7 +42,8 @@ cp .env.example .env   # add ANTHROPIC_API_KEY (or run `ant auth login`)
 
 ## Roadmap
 
-- [ ] Gather a source corpus
+- [x] Licensed corpus pipeline (Wikiquote)
+- [ ] More openly licensed sources, or permission from OIF
 - [ ] Hybrid search (BM25 + embeddings) and reranking
 - [ ] Web UI / API
 - [ ] Evaluation set of question/answer pairs
