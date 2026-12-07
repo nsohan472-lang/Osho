@@ -1,3 +1,5 @@
+from typing import Iterator
+
 import anthropic
 
 from . import config
@@ -18,21 +20,44 @@ def build_prompt(question: str, passages: list[dict]) -> str:
     return f"<passages>\n{ctx}\n</passages>\n\nQuestion: {question}"
 
 
-def answer(question: str, passages: list[dict]) -> str:
+REFUSAL_NOTE = "I can't answer that one from these quotes. Try asking about another part of Osho's teaching."
+
+
+def stream_answer(question: str, passages: list[dict], max_tokens: int = 4000) -> Iterator[str]:
+    """Yield the answer text as it is generated."""
     client = anthropic.Anthropic()
     with client.beta.messages.stream(
         model=config.MODEL,
-        max_tokens=64000,
+        max_tokens=max_tokens,
         betas=["server-side-fallback-2026-07-01"],
         fallbacks="default",
         output_config={"effort": "medium"},
         system=SYSTEM,
         messages=[{"role": "user", "content": build_prompt(question, passages)}],
     ) as stream:
-        for text in stream.text_stream:
-            print(text, end="", flush=True)
+        yield from stream.text_stream
         msg = stream.get_final_message()
-    print()
     if msg.stop_reason == "refusal":
-        return "[The model declined to answer this question.]"
-    return "".join(b.text for b in msg.content if b.type == "text")
+        yield "\n\n" + REFUSAL_NOTE
+
+
+def answer(question: str, passages: list[dict]) -> str:
+    parts = []
+    for text in stream_answer(question, passages):
+        print(text, end="", flush=True)
+        parts.append(text)
+    print()
+    return "".join(parts)
+
+
+def source_list(passages: list[dict]) -> list[dict]:
+    return [
+        {
+            "n": i,
+            "work": p.get("cited_work") or "",
+            "title": p.get("title") or p.get("source", ""),
+            "url": p.get("url", ""),
+            "license": p.get("license", ""),
+        }
+        for i, p in enumerate(passages, 1)
+    ]

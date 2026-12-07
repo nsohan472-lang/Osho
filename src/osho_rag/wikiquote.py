@@ -18,6 +18,16 @@ def clean(markup: str) -> str:
     return re.sub(r"\s+", " ", s).strip()
 
 
+PAGE_REF = re.compile(r"^(?:p|pp|page|pages)\.?\s*\d+(?:\s*[-–]\s*\d+)?\.?$", re.I)
+
+
+def _resolve_source(src: str, section: str) -> str:
+    """A bare page reference ("p. 10") means nothing alone: attach the section's work title."""
+    if PAGE_REF.match(src):
+        return f"{section}, {src}" if section and section != "Quotes" else ""
+    return src
+
+
 def parse_quotes(wikitext: str) -> list[dict]:
     quotes: list[dict] = []
     section = ""
@@ -39,6 +49,8 @@ def parse_quotes(wikitext: str) -> list[dict]:
             if len(text) > 15:
                 quotes.append({"text": text, "source": "", "section": section})
         elif re.match(r"^\*\*", line) and quotes:
-            src = clean(line.lstrip("*"))
+            src = _resolve_source(clean(line.lstrip("*")), section)
+            if not src:
+                continue
             quotes[-1]["source"] = (quotes[-1]["source"] + "; " + src).strip("; ")
     return quotes

@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Osho · RAG</title>
+  <meta name="description" content="Ask a question and receive an answer drawn from openly licensed Osho quotes.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500&family=EB+Garamond:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <main class="page">
+    <header class="masthead">
+      <div class="mark" aria-hidden="true"></div>
+      <h1>Osho <span class="dot">·</span> RAG</h1>
+      <p class="tagline">Ask, and sit with what comes.</p>
+    </header>
+
+    <form id="ask-form" class="ask" autocomplete="off">
+      <label for="question" class="visually-hidden">Your question</label>
+      <input id="question" name="question" type="text" maxlength="500"
+             placeholder="What is awareness?" required>
+      <button type="button" id="mic" class="icon-btn" aria-label="Speak your question" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-2.08A7 7 0 0 0 19 12h-2Z"/></svg>
+      </button>
+      <button type="submit" class="icon-btn submit" aria-label="Ask">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h12m-5-5 5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+    </form>
+
+    <div class="options">
+      <label class="toggle">
+        <input type="checkbox" id="voice-mode">
+        <span>Read answers aloud</span>
+      </label>
+      <span id="status" class="status" role="status" aria-live="polite"></span>
+    </div>
+
+    <section id="answer-wrap" class="answer-wrap" hidden>
+      <p id="asked" class="asked"></p>
+      <article id="answer" class="answer" aria-live="polite"></article>
+      <div class="answer-actions">
+        <button type="button" id="listen" class="text-btn" hidden>▷ Listen</button>
+        <button type="button" id="stop" class="text-btn" hidden>◼ Stop</button>
+      </div>
+      <details id="sources" class="sources" hidden>
+        <summary>Sources</summary>
+        <ol id="source-list"></ol>
+        <p id="attribution" class="attribution"></p>
+      </details>
+    </section>
+
+    <section id="welcome" class="welcome">
+      <p class="try">Try asking</p>
+      <ul class="suggestions">
+        <li><button type="button">What is meditation?</button></li>
+        <li><button type="button">How should one live with love?</button></li>
+        <li><button type="button">What does Osho say about death?</button></li>
+      </ul>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <p>Answers are drawn from Osho quotes on <a href="https://en.wikiquote.org/wiki/Rajneesh" rel="noopener">Wikiquote</a>,
+       <a href="https://creativecommons.org/licenses/by-sa/4.0/" rel="noopener">CC BY-SA 4.0</a>.</p>
+    <p>Answers are written by AI. The voice is your browser's AI voice, not Osho's.</p>
+  </footer>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

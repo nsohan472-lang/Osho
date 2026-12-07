@@ -62,3 +62,10 @@ def test_quote_files_index_one_chunk_per_quote(tmp_path, monkeypatch):
     monkeypatch.setattr(ing.store, "get_collection", lambda: FakeCollection())
     ing.ingest(tmp_path)
     assert stored == [("First quote here.", "Book A (1975)"), ("Second quote, no source.", "")]
+
+
+def test_page_reference_gets_work_title():
+    text = "== Some Book (2000) ==\n* A long enough quote about life.\n** p. 10\n== Quotes ==\n* Another long enough quote here.\n** p. 3"
+    q = parse_quotes(text)
+    assert q[0]["source"] == "Some Book (2000), p. 10"
+    assert q[1]["source"] == ""

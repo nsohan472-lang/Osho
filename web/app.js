@@ -1,0 +1,186 @@
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const form = $("ask-form"), input = $("question"), micBtn = $("mic");
+  const voiceMode = $("voice-mode"), status = $("status");
+  const wrap = $("answer-wrap"), asked = $("asked"), answerEl = $("answer");
+  const listenBtn = $("listen"), stopBtn = $("stop");
+  const sourcesEl = $("sources"), sourceList = $("source-list"), attributionEl = $("attribution");
+  const welcome = $("welcome");
+
+  let answerText = "";
+  let busy = false;
+
+  voiceMode.checked = localStorage.getItem("voiceMode") === "1";
+  voiceMode.addEventListener("change", () => localStorage.setItem("voiceMode", voiceMode.checked ? "1" : "0"));
+
+  // ---------- Rendering ----------
+  const escapeHtml = (s) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+  function render(md, streaming) {
+    const blocks = md.trim().split(/\n{2,}/);
+    const html = blocks.map((b) => {
+      let t = escapeHtml(b.trim());
+      t = t.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
+           .replace(/(^|[^*])\*(?!\s)(.+?)\*/g, "$1<em>$2</em>")
+           .replace(/\[(\d+)\]/g, "<sup>$1</sup>")
+           .replace(/\n/g, "<br>");
+      if (t.startsWith("&gt;")) return `<blockquote>${t.replace(/^&gt;\s?/gm, "")}</blockquote>`;
+      return `<p>${t}</p>`;
+    }).join("");
+    answerEl.innerHTML = html + (streaming ? '<span class="cursor" aria-hidden="true"></span>' : "");
+  }
+
+  function renderSources({ sources, attribution }) {
+    sourceList.innerHTML = "";
+    for (const s of sources) {
+      const li = document.createElement("li");
+      const work = s.work ? `${s.work} — ` : "";
+      li.innerHTML = `${escapeHtml(work)}<a href="${encodeURI(s.url)}" rel="noopener" target="_blank">${escapeHtml(s.title)}</a> (${escapeHtml(s.license)})`;
+      sourceList.appendChild(li);
+    }
+    attributionEl.textContent = attribution.length ? `Attribution: ${attribution.join("; ")}` : "";
+    sourcesEl.hidden = false;
+  }
+
+  // ---------- Speech output ----------
+  const synth = window.speechSynthesis;
+  let calmVoice = null;
+  let spokenUpTo = 0;
+  let speakingLive = false;
+
+  function pickVoice() {
+    if (!synth) return;
+    const voices = synth.getVoices().filter((v) => v.lang.startsWith("en"));
+    const prefer = [/en-IN/i, /Daniel|Rishi|Arthur|Google UK English Male/i, /en-GB/i];
+    for (const rule of prefer) {
+      const v = voices.find((v) => rule.test(v.lang) || rule.test(v.name));
+      if (v) { calmVoice = v; return; }
+    }
+    calmVoice = voices[0] || null;
+  }
+  if (synth) { pickVoice(); synth.onvoiceschanged = pickVoice; }
+
+  const forSpeech = (t) => t.replace(/\[\d+\]/g, "").replace(/[*_>#]/g, "").replace(/\s+/g, " ").trim();
+
+  function speak(text) {
+    if (!synth || !text) return;
+    const u = new SpeechSynthesisUtterance(forSpeech(text));
+    if (calmVoice) u.voice = calmVoice;
+    u.rate = 0.85;
+    u.pitch = 0.9;
+    u.onstart = () => { stopBtn.hidden = false; listenBtn.hidden = true; };
+    u.onend = () => { if (!synth.speaking && !synth.pending) { stopBtn.hidden = true; listenBtn.hidden = false; } };
+    synth.speak(u);
+  }
+
+  // Speak complete sentences while the answer is still streaming.
+  function speakNewSentences(final) {
+    const rest = answerText.slice(spokenUpTo);
+    const match = final ? rest : (rest.match(/^[\s\S]*[.!?…]["”’)]?(?=\s)/) || [""])[0];
+    if (match.trim()) { speak(match); spokenUpTo += match.length; }
+  }
+
+  function stopSpeaking() {
+    speakingLive = false;
+    if (synth) synth.cancel();
+    stopBtn.hidden = true;
+    listenBtn.hidden = !answerText || !synth;
+  }
+
+  listenBtn.addEventListener("click", () => { stopSpeaking(); speak(answerText); });
+  stopBtn.addEventListener("click", stopSpeaking);
+
+  // ---------- Speech input ----------
+  const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  let recognizer = null;
+  if (Recognition) {
+    micBtn.hidden = false;
+    recognizer = new Recognition();
+    recognizer.lang = "en-US";
+    recognizer.interimResults = true;
+    recognizer.onresult = (e) => {
+      const transcript = Array.from(e.results).map((r) => r[0].transcript).join("");
+      input.value = transcript;
+      if (e.results[e.results.length - 1].isFinal) {
+        voiceMode.checked = true;
+        localStorage.setItem("voiceMode", "1");
+        ask(transcript);
+      }
+    };
+    recognizer.onstart = () => { micBtn.classList.add("listening"); status.textContent = "Listening…"; };
+    recognizer.onend = () => { micBtn.classList.remove("listening"); if (status.textContent === "Listening…") status.textContent = ""; };
+    recognizer.onerror = (e) => { status.textContent = e.error === "not-allowed" ? "Microphone access was blocked." : ""; };
+    micBtn.addEventListener("click", () => {
+      stopSpeaking();
+      if (micBtn.classList.contains("listening")) recognizer.stop(); else recognizer.start();
+    });
+  }
+
+  // ---------- Asking ----------
+  async function ask(question) {
+    question = question.trim();
+    if (!question || busy) return;
+    busy = true;
+    stopSpeaking();
+    welcome.hidden = true;
+    wrap.hidden = false;
+    wrap.style.animation = "none"; void wrap.offsetWidth; wrap.style.animation = "";
+    asked.textContent = question;
+    answerText = ""; spokenUpTo = 0;
+    speakingLive = voiceMode.checked && !!synth;
+    render("", true);
+    sourcesEl.hidden = true; sourcesEl.open = false;
+    listenBtn.hidden = true;
+    status.textContent = "Contemplating…";
+
+    try {
+      const res = await fetch("/api/ask", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ question }),
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        const msg = res.status === 429 ? err.detail : "Please ask in a few words (up to 500 characters).";
+        throw new Error(msg || "Something went wrong.");
+      }
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder();
+      let buf = "";
+      for (;;) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buf += decoder.decode(value, { stream: true });
+        let idx;
+        while ((idx = buf.indexOf("\n\n")) !== -1) {
+          const raw = buf.slice(0, idx); buf = buf.slice(idx + 2);
+          const event = (raw.match(/^event: (.*)$/m) || [])[1];
+          const data = JSON.parse((raw.match(/^data: (.*)$/m) || [, "null"])[1]);
+          if (event === "token") {
+            if (!answerText) status.textContent = "";
+            answerText += data;
+            render(answerText, true);
+            if (speakingLive) speakNewSentences(false);
+          } else if (event === "sources") {
+            renderSources(data);
+          } else if (event === "error") {
+            throw new Error(data);
+          }
+        }
+      }
+      render(answerText, false);
+      if (speakingLive) speakNewSentences(true);
+      else listenBtn.hidden = !synth;
+    } catch (err) {
+      render(answerText, false);
+      status.textContent = err.message;
+    } finally {
+      busy = false;
+      if (status.textContent === "Contemplating…") status.textContent = "";
+    }
+  }
+
+  form.addEventListener("submit", (e) => { e.preventDefault(); ask(input.value); });
+  document.querySelectorAll(".suggestions button").forEach((b) =>
+    b.addEventListener("click", () => { input.value = b.textContent; ask(b.textContent); }));
+})();

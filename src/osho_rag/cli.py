@@ -13,10 +13,17 @@ def main() -> None:
     sub.add_parser("ingest", help="Index files in data/raw")
     ask = sub.add_parser("ask", help="Ask a question")
     ask.add_argument("question")
+    serve = sub.add_parser("serve", help="Run the website")
+    serve.add_argument("--host", default="127.0.0.1")
+    serve.add_argument("--port", type=int, default=8000)
     args = parser.parse_args()
 
     if args.cmd == "fetch":
         fetch()
+    elif args.cmd == "serve":
+        import uvicorn
+
+        uvicorn.run("osho_rag.web:app", host=args.host, port=args.port)
     elif args.cmd == "ingest":
         print(f"Done: {ingest()} chunks indexed.")
     else:
