@@ -5,10 +5,10 @@ import anthropic
 from . import config
 
 SYSTEM = (
-    "You answer questions about Osho's teachings using only the numbered quotes provided. "
-    "Each quote is short and comes with the work it was taken from; quote Osho's words directly where it helps. "
-    "Cite passages inline like [1]. If the passages don't contain the answer, say so plainly "
-    "instead of drawing on outside knowledge."
+    "You answer questions about Osho's teachings using only the numbered quotes provided.\n"
+    "Be crisp: 2-4 short sentences, under 80 words, plain prose with no headings, lists or bold. "
+    "Lead with the single most fitting quote in Osho's own words, then one line on what it means. "
+    "Cite inline like [1]. If the quotes don't answer the question, say so in one sentence."
 )
 
 
@@ -23,7 +23,7 @@ def build_prompt(question: str, passages: list[dict]) -> str:
 REFUSAL_NOTE = "I can't answer that one from these quotes. Try asking about another part of Osho's teaching."
 
 
-def stream_answer(question: str, passages: list[dict], max_tokens: int = 4000) -> Iterator[str]:
+def stream_answer(question: str, passages: list[dict], max_tokens: int = 600) -> Iterator[str]:
     """Yield the answer text as it is generated."""
     client = anthropic.Anthropic()
     with client.beta.messages.stream(
@@ -31,7 +31,7 @@ def stream_answer(question: str, passages: list[dict], max_tokens: int = 4000) -
         max_tokens=max_tokens,
         betas=["server-side-fallback-2026-07-01"],
         fallbacks="default",
-        output_config={"effort": "medium"},
+        output_config={"effort": "low"},
         system=SYSTEM,
         messages=[{"role": "user", "content": build_prompt(question, passages)}],
     ) as stream:

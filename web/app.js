@@ -51,7 +51,8 @@
   function pickVoice() {
     if (!synth) return;
     const voices = synth.getVoices().filter((v) => v.lang.startsWith("en"));
-    const prefer = [/en-IN/i, /Daniel|Rishi|Arthur|Google UK English Male/i, /en-GB/i];
+    // Prefer a deep, unhurried male voice; Indian English first.
+    const prefer = [/Rishi/i, /en-IN.*(male)?/i, /Daniel|Arthur|Google UK English Male/i, /en-GB/i];
     for (const rule of prefer) {
       const v = voices.find((v) => rule.test(v.lang) || rule.test(v.name));
       if (v) { calmVoice = v; return; }
@@ -62,15 +63,33 @@
 
   const forSpeech = (t) => t.replace(/\[\d+\]/g, "").replace(/[*_>#]/g, "").replace(/\s+/g, " ").trim();
 
+  // Speak sentence by sentence, slowly, with a short silence between sentences.
+  const PAUSE_MS = 650;
+  let queue = [];
+  let speakingNow = false;
+
+  function speakNext() {
+    if (!queue.length) {
+      speakingNow = false;
+      stopBtn.hidden = true;
+      listenBtn.hidden = !answerText;
+      return;
+    }
+    speakingNow = true;
+    const u = new SpeechSynthesisUtterance(queue.shift());
+    if (calmVoice) u.voice = calmVoice;
+    u.rate = 0.78;
+    u.pitch = 0.8;
+    u.onend = () => setTimeout(() => { if (speakingNow) speakNext(); }, PAUSE_MS);
+    stopBtn.hidden = false; listenBtn.hidden = true;
+    synth.speak(u);
+  }
+
   function speak(text) {
     if (!synth || !text) return;
-    const u = new SpeechSynthesisUtterance(forSpeech(text));
-    if (calmVoice) u.voice = calmVoice;
-    u.rate = 0.85;
-    u.pitch = 0.9;
-    u.onstart = () => { stopBtn.hidden = false; listenBtn.hidden = true; };
-    u.onend = () => { if (!synth.speaking && !synth.pending) { stopBtn.hidden = true; listenBtn.hidden = false; } };
-    synth.speak(u);
+    const sentences = forSpeech(text).match(/[^.!?…]+[.!?…]+["”’)]?|[^.!?…]+$/g) || [];
+    queue.push(...sentences.map((x) => x.trim()).filter(Boolean));
+    if (!speakingNow) speakNext();
   }
 
   // Speak complete sentences while the answer is still streaming.
@@ -82,6 +101,8 @@
 
   function stopSpeaking() {
     speakingLive = false;
+    queue = [];
+    speakingNow = false;
     if (synth) synth.cancel();
     stopBtn.hidden = true;
     listenBtn.hidden = !answerText || !synth;
