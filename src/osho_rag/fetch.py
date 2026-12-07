@@ -37,6 +37,7 @@ def _wikiquote(src: dict, out: Path) -> int:
     for section, qs in groups.items():
         meta = {k: src[k] for k in ("title", "url", "license", "license_url", "attribution")}
         meta["section"] = section
+        meta["kind"] = "quote"
         body = "\n\n".join(q["text"] + (f"\n(Source: {q['source']})" if q["source"] else "") for q in qs)
         (out / f"{_slug(section)}.md").write_text(render_front_matter(meta) + f"\n# {section}\n\n{body}\n", encoding="utf-8")
     return len(quotes)

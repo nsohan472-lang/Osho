@@ -46,3 +46,19 @@ def test_ingest_rejects_unlicensed(tmp_path, monkeypatch):
     monkeypatch.setattr(ing.store, "get_collection", lambda: FakeCollection())
     ing.ingest(tmp_path)
     assert stored and set(stored) == {"good.md"}
+
+
+def test_quote_files_index_one_chunk_per_quote(tmp_path, monkeypatch):
+    from osho_rag import ingest as ing
+
+    body = "# Quotes\n\nFirst quote here.\n(Source: Book A (1975))\n\nSecond quote, no source."
+    (tmp_path / "q.md").write_text(render_front_matter({"license": "CC-BY-SA-4.0", "kind": "quote"}) + body)
+    stored = []
+
+    class FakeCollection:
+        def upsert(self, ids, documents, metadatas):
+            stored.extend(zip(documents, (m["cited_work"] for m in metadatas)))
+
+    monkeypatch.setattr(ing.store, "get_collection", lambda: FakeCollection())
+    ing.ingest(tmp_path)
+    assert stored == [("First quote here.", "Book A (1975)"), ("Second quote, no source.", "")]

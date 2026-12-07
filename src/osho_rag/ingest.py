@@ -5,7 +5,7 @@ from pathlib import Path
 from pypdf import PdfReader
 
 from . import config
-from .chunking import chunk_text
+from .chunking import chunk_text, split_quotes
 from .licenses import is_allowed, parse_front_matter
 from . import store
 
@@ -29,13 +29,19 @@ def ingest(raw_dir: Path = config.RAW_DIR) -> int:
         if not is_allowed(meta.get("license")):
             print(f"SKIP {source}: no allowed licence in front matter (got {meta.get('license')!r})")
             continue
-        chunks = chunk_text(text, config.CHUNK_SIZE, config.CHUNK_OVERLAP)
+        if meta.get("kind") == "quote":
+            pairs = split_quotes(text)
+            chunks = [q for q, _ in pairs]
+            cited = [src for _, src in pairs]
+        else:
+            chunks = chunk_text(text, config.CHUNK_SIZE, config.CHUNK_OVERLAP)
+            cited = [""] * len(chunks)
         if not chunks:
             continue
         ids = [hashlib.sha1(f"{source}:{i}".encode()).hexdigest() for i in range(len(chunks))]
         base = {"source": source, "title": meta.get("title", ""), "url": meta.get("url", ""),
                 "license": meta["license"], "attribution": meta.get("attribution", "")}
-        metas = [{**base, "chunk": i} for i in range(len(chunks))]
+        metas = [{**base, "chunk": i, "cited_work": cited[i]} for i in range(len(chunks))]
         collection.upsert(ids=ids, documents=chunks, metadatas=metas)
         total += len(chunks)
         print(f"indexed {source}: {len(chunks)} chunks")

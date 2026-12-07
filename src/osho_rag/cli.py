@@ -27,7 +27,8 @@ def main() -> None:
         answer(args.question, passages)
         print("\nSources:")
         for i, p in enumerate(passages, 1):
-            print(f"  [{i}] {p.get('title') or p['source']} — {p.get('url', '')} ({p.get('license', '?')})")
+            work = f"{p['cited_work']}, via " if p.get("cited_work") else ""
+            print(f"  [{i}] {work}{p.get('title') or p['source']} — {p.get('url', '')} ({p.get('license', '?')})")
         for attr in sorted({p.get("attribution") for p in passages if p.get("attribution")}):
             print(f"  Attribution: {attr}")
 

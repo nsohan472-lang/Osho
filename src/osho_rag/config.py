@@ -15,4 +15,4 @@ EMBED_MODEL = os.getenv("OSHO_RAG_EMBED_MODEL", "sentence-transformers/all-MiniL
 
 CHUNK_SIZE = 1200      # characters
 CHUNK_OVERLAP = 200
-TOP_K = 6
+TOP_K = 8  # quotes are short, so retrieve a few more
