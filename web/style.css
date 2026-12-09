@@ -67,16 +67,27 @@ svg.fill { fill: currentColor; stroke: none; }
 
 /* ---------- Hero ---------- */
 .hero { position: relative; isolation: isolate; max-width: 880px; margin: 0 auto; padding: 110px 24px 64px; text-align: center; }
-.hero::before {
-  content: ""; position: absolute; z-index: -1; inset: -90px 50% -40px; margin-inline: -50vw;
-  background: url(/static/hero-tree.svg) center bottom / cover no-repeat;
-  opacity: .5; pointer-events: none;
+.tree-bg {
+  position: absolute; z-index: -1; inset: -90px 50% -40px; margin-inline: -50vw;
+  opacity: .55; pointer-events: none;
   -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 22%, #000 78%, transparent 100%);
           mask-image: linear-gradient(to bottom, transparent 0, #000 22%, #000 78%, transparent 100%);
-  animation: dawn 12s ease-in-out infinite alternate;
 }
-@keyframes dawn { from { opacity: .42; } to { opacity: .58; } }
-@media (prefers-reduced-motion: reduce) { .hero::before { animation: none; } }
+.tree-bg svg { width: 100%; height: 100%; display: block; stroke: none; }
+.tree-bg > svg > rect:first-child { animation: dawn 12s ease-in-out infinite alternate; }
+@keyframes dawn { from { opacity: .8; } to { opacity: 1; } }
+/* Leaves bud in stages: each answered question grows the tree a little more. */
+.leaf { transform-box: fill-box; transform-origin: center; transform: scale(0) rotate(var(--r)); opacity: 0;
+  transition: transform 1.6s cubic-bezier(.2,.8,.2,1) var(--d), opacity 1.2s ease var(--d); }
+.leaf.on { transform: scale(1) rotate(var(--r)); opacity: .75; }
+.tree-bg[data-stage="4"] #leaves { animation: breeze 7s ease-in-out infinite alternate; transform-origin: 50% 70%; transform-box: view-box; }
+@keyframes breeze { from { transform: rotate(-.4deg); } to { transform: rotate(.4deg); } }
+.growth { margin: 0; min-height: 1.2em; font-family: var(--sans); font-size: 13px; color: var(--muted); opacity: 0; transition: opacity 1s; }
+.growth.show { opacity: 1; }
+.tree-bg.still .leaf { transition: none; }
+@media (prefers-reduced-motion: reduce) {
+  .tree-bg *, .leaf { animation: none !important; transition: none !important; }
+}
 .lede { margin: 28px auto 0; max-width: 520px; font-size: 21px; color: var(--body); }
 .ask {
   margin: 44px auto 0; max-width: 640px; display: flex; align-items: center; gap: 8px;

@@ -233,6 +233,7 @@
         }
       }
       render(answerText, false);
+      if (answerText.trim()) growTree();
       if (speakingLive && serverVoice) speakAnswer();
       else if (speakingLive) speakNewSentences(true);
       else listenBtn.hidden = !(synth || serverVoice);
@@ -248,6 +249,58 @@
   form.addEventListener("submit", (e) => { e.preventDefault(); ask(input.value); });
   document.querySelectorAll(".suggestions button").forEach((b) =>
     b.addEventListener("click", () => { input.value = b.textContent; ask(b.textContent); }));
+
+  // ---------- Growing tree ----------
+  // Bare at first; every answered question opens another quarter of the leaves.
+  // Growth is kept in this browser only (localStorage), so a returning reader finds their tree.
+  const treeBg = document.querySelector(".tree-bg");
+  const growthEl = $("growth");
+  const STAGES = 4;
+  let stage = Math.min(STAGES, parseInt(localStorage.getItem("treeStage") || "0", 10) || 0);
+  if (treeBg) {
+    const tips = [[350,394],[368,370],[440,326],[476,312],[534,380],[574,374],[1100,397],[1078,373],[1018,319],[986,305],
+      [911,378],[873,374],[576,288],[600,266],[702,240],[734,238],[874,281],[848,259],[390,400],[470,350],[560,410],
+      [1060,405],[990,345],[885,410],[610,300],[720,270],[840,295],[520,470],[930,460],[700,380],[750,370],[650,420],[800,420]];
+    const greens = ["#7C8A55", "#94A063", "#A9A35E", "#C2A45A", "#6F7F4E"];
+    let seed = 7;
+    const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const ns = "http://www.w3.org/2000/svg";
+    const g = document.getElementById("leaves");
+    tips.forEach(([x, y]) => {
+      for (let i = 0; i < 6; i++) {
+        const a = rnd() * Math.PI * 2, d = 6 + rnd() * 30;
+        const leaf = document.createElementNS(ns, "ellipse");
+        leaf.setAttribute("cx", (x + Math.cos(a) * d).toFixed(1));
+        leaf.setAttribute("cy", (y + Math.sin(a) * d * 0.8).toFixed(1));
+        leaf.setAttribute("rx", (6 + rnd() * 4).toFixed(1));
+        leaf.setAttribute("ry", (3 + rnd() * 1.6).toFixed(1));
+        leaf.setAttribute("fill", greens[Math.floor(rnd() * greens.length)]);
+        leaf.classList.add("leaf");
+        leaf.dataset.s = String(1 + Math.floor(rnd() * STAGES));
+        leaf.style.setProperty("--r", `${Math.round(rnd() * 180)}deg`);
+        leaf.style.setProperty("--d", `${(rnd() * 1.4).toFixed(2)}s`);
+        g.appendChild(leaf);
+      }
+    });
+  }
+  function showTree(animate) {
+    if (!treeBg) return;
+    treeBg.dataset.stage = String(stage);
+    if (!animate) treeBg.classList.add("still");
+    treeBg.querySelectorAll(".leaf").forEach((l) => l.classList.toggle("on", Number(l.dataset.s) <= stage));
+    if (!animate) requestAnimationFrame(() => requestAnimationFrame(() => treeBg.classList.remove("still")));
+  }
+  showTree(false);
+  function growTree() {
+    if (stage >= STAGES) return;
+    stage += 1;
+    localStorage.setItem("treeStage", String(stage));
+    showTree(true);
+    const words = ["", "A first bud opens.", "New leaves are unfolding.", "Your tree is filling out.", "Your tree is in full leaf."];
+    growthEl.textContent = words[stage];
+    growthEl.classList.add("show");
+    setTimeout(() => growthEl.classList.remove("show"), 5000);
+  }
   // ---------- Live demo ----------
   const demo = document.querySelector(".demo");
   if (demo) {
